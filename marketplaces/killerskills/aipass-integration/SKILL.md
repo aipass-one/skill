@@ -40,9 +40,13 @@ When the request is to add BYOK or provider-key entry and the user has not rejec
 
 ## Decisions
 
-Decision models return typed answers and probabilities for routing, triage, moderation, scoring, yes/no checks, or picking a tool. Use chat for generated text or explanations. Discover `type: "decision"`, capability `decision`, method `decisions` at runtime and call `AiPass.decide({ model, state, questions, signal, timeout })`. State accepts text, objects, or arrays. Choice uses a criteria object, score an ordered criteria array (never `levels`), and noul gives the probability of yes. Batch questions against one state; use low choice/score confidence for LLM or human fallback. Decisions never stream.
+For routing, classification, scores, or yes/no probabilities, discover `type: "decision"`, capability `decision`, and method `decisions`. Read [decision-formats.md](references/decision-formats.md) before constructing a Decisions request or its answer parser, especially for image input.
 
-See [SDK examples](https://aipass.one/docs/sdk#decisions) and [REST curl examples](https://aipass.one/docs/rest/openai-compatible#decisions). REST uses `/apikey/v1/decisions` or `/oauth2/v1/decisions` with its runtime credential, never a setup grant. OAuth also needs `api:access` and the client ID header. Jev 1.13 is a live example with input-only pricing ($0.042 per 1M tokens), free output, text-only input, a 64k request limit, and 32k for state plus the longest question. Do not hardcode model IDs.
+Use `AiPass.decide({ model, state, questions, signal, timeout })` for common text/JSON decisions: named questions, choice `criteria` object, score `criteria` ordered array, and `noul`. Native OpenAI REST uses `input`, a question array, `choices`, `levels`, and `predicate`; native answers are also an array. Do not mix the two formats or pass native `input` through `AiPass.decide()`.
+
+REST uses `/apikey/v1/decisions` or `/oauth2/v1/decisions` with its runtime credential, never a setup grant. OAuth also needs `api:access` and the client ID header. Confirm the selected decider supports the requested input. Example public IDs are `jev-1.14` and `gpt-6-luna-decisions`; discover availability instead of hardcoding a model list. A native response may name underlying `gpt-6-luna` while the requested AI Pass alias remains `gpt-6-luna-decisions`.
+
+Verify the app's exact payload, image/text/JSON representation, and answer parser before claiming its integration works. Separate provider/schema errors from low-confidence or manual-review results. Batch related questions against one state. Decisions never stream; confidence is separate from option probability.
 
 ## Workflow
 

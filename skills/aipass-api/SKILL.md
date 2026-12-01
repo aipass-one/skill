@@ -390,14 +390,14 @@ curl -sS "https://aipass.one/v1/models?type=decision" \
 
 **Endpoint:** `POST /apikey/v1/decisions`
 
-Example model ID only: `jev-1.13` (TypeSafe Jev). Confirm availability through discovery before use.
+Example model ID only: `jev-1.14` (TypeSafe Jev). Confirm availability through discovery before use.
 
 ```bash
 curl -sS -X POST https://aipass.one/apikey/v1/decisions \
   -H "Authorization: Bearer $AIPASS_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "jev-1.13",
+    "model": "jev-1.14",
     "state": "My integration is broken and I am unhappy.",
     "questions": {
       "team": {"type":"choice","instructions":"Pick a team","criteria":{"billing":"Payments","technical":"Bugs"}},
@@ -407,9 +407,15 @@ curl -sS -X POST https://aipass.one/apikey/v1/decisions \
   }'
 ```
 
-`state` and question `instructions` accept text, objects, or arrays. Choice uses a criteria object with 2..255 options. Score uses an **ordered criteria array** with 2..10 entries, never `levels`. Noul criteria are optional: `{"true":"Yes condition","false":"No condition"}`.
+`state` and question `instructions` accept text, objects, or arrays. Choice uses a criteria object with 2..255 options. In this common format, score uses an **ordered criteria array** with 2..10 entries. Noul criteria are optional: `{"true":"Yes condition","false":"No condition"}`.
 
 **Response:** `{ model, answers, usage }`, JSON only, never streamed. Read `response.answers.team.choice`, `response.answers.happy.score`, and `response.answers.angry.noul`. Choice and score include `confidence` and `probabilities`. Score is 0-based against its `legend` and may fall between entries; `1.43` is between entries 1 and 2. Noul is the probability of yes; `0.86` means 86%. Usage includes `input_tokens` and `output_tokens`.
+
+### Native OpenAI format and image input
+
+Read [decision-formats.md](https://aipass.one/skills/aipass-integration/v15/references/decision-formats.md) before constructing an image request or native answer parser. Common requests above use `state`, named questions, and `criteria`. Native OpenAI REST uses `input`, a question array, `choices`, `levels`, and `predicate`; native `answers` and probabilities are arrays. Do not mix the formats. `AiPass.decide()` currently serializes only common text/JSON requests; use REST for native image input.
+
+Discover the public decision alias, such as `gpt-6-luna-decisions`, through the catalog and keep it in requests. A native response may name underlying `gpt-6-luna`; that alone does not mean a fallback model was used. Verify the app's exact image/text/JSON representation and answer parser before claiming it works. Keep schema/provider failures separate from valid low-confidence or manual-review results; a text-only smoke test does not verify an image request.
 
 **Pricing and limits:** The example TypeSafe Jev model costs $0.042 per 1M input tokens with free output. It is text-only, with a 64k request limit and 32k for state plus the longest question. Check catalog pricing for other models.
 
