@@ -27,7 +27,7 @@ For example:
 
 When requesting `oauth-clients:create`, inspect the application and determine one to eight exact callback destinations before starting the device flow:
 
-- Browser SDK: propose a stable URL on each exact browser origin where the SDK proof will run, for example `http://localhost:3000/` and later `https://app.example/`. The SDK uses AI Pass's signed central handoff, but the target origin must still be represented by an approved callback. The app does not need to implement that URL as an OAuth handler for the SDK path.
+- Browser SDK: propose the exact same-tab return URL on each approved app origin, for example `http://localhost:3000/studio` or `https://app.example/studio`. Popups use AI Pass's signed central handoff. Same-tab sign-in returns to the SDK's `redirectUri`, which defaults to the current page. That return page must initialize the SDK and the exact callback path must be approved.
 - Backend OAuth or AI Pass host login: propose the real callback route the host will implement, for example `https://app.example/auth/aipass/callback`.
 - Mobile/deep-link clients: propose the exact private custom-scheme callback.
 
