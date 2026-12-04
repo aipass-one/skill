@@ -19,6 +19,8 @@ Do not claim completion after compilation, mocked responses, OAuth callback succ
     implemented, confirm the SDK asks before granting access, the least-powerful permission works,
     forbidden writes fail, revocation takes effect, and a different signed-in user cannot see it.
 
+For a browser SDK integration, also verify signed-out phone sign-in from the actual deployed route. Confirm the same tab reaches authorization, the configured exact callback completes the connection, and any draft is restored. Repeat when the route or host changes. This sign-in check requires no paid model call.
+
 Never initiate a paid model request, manual or automated, without separate and contemporaneous user approval for that specific action. State the selected model or variable usage basis when it is knowable; do not promise an exact final amount for usage-priced output. Device authorization is setup approval, not spend approval. One approved paid call is sufficient for completion. Run every safe local check first; if approval is absent, report "implemented and built; live wallet-funded verification pending" rather than claiming completion. Provisioning, compilation, linting, publication, and seeing the connection modal are not substitutes for the real call.
 
 ## Public configuration example

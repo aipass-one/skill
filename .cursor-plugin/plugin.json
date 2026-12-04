@@ -1,7 +1,7 @@
 {
   "name": "ai-pass",
   "displayName": "AI Pass",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Integrate AI Pass user-funded wallets or app-funded per-user AI allowances in web, mobile, server and agent-built applications.",
   "author": {
     "name": "AI Pass"

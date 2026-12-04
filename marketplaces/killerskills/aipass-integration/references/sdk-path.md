@@ -12,6 +12,14 @@ Never initialize with a placeholder or include the project setup grant in runtim
 
 The official SDK is loaded from the AI Pass origin and is updated by AI Pass. Respect the host's existing CSP and dependency policy. Do not add a broad script exception, disable CSP, copy the SDK into the repository, or invent an integrity hash. When the existing policy disallows this runtime dependency, use backend OAuth.
 
+## Phone sign-in and return URLs
+
+Keep the SDK's default authentication mode. Phones use a same-tab redirect and desktop can use the same path if its popup is blocked. `authFlow: 'popup_only'` disables both paths. Use it only when the product explicitly requires a popup and provides a useful blocked-popup outcome.
+
+The popup uses AI Pass's signed handoff for the app's origin. In a same-tab flow the SDK uses `redirectUri`, which defaults to the current origin and pathname. Register the exact return URL, including its path, and ensure the returned page initializes the same SDK client promptly when the authorization response arrives. For integrations launched from multiple pages, use a single registered `redirectUri` on the same origin when the app can route back to the original screen after sign-in. Recheck registration when moving the integration to another path or host.
+
+A same-tab redirect reloads the app. If users can enter inputs before sign-in, save the draft through the optional `beforeAuthRedirect` callback and restore it after the SDK initializes on return. The SDK awaits the callback after checking the exact return URL. Let the user resume their action after return and keep the normal confirmation for any paid request.
+
 ## Lazy-load from the user action
 
 Use the project's framework conventions. The core browser pattern is:
@@ -77,7 +85,7 @@ See [SDK examples](https://aipass.one/docs/sdk#decisions) and [REST curl example
 ## Preserve the real wallet experience
 
 - Let the first generation action open the SDK connection dialog when needed.
-- Let the SDK obtain and use its signed central callback. Direct OAuth callbacks and token exchange still require byte-for-byte exact redirect URIs, and PKCE is S256-only.
+- Let the SDK obtain the signed central callback for popups. Same-tab callbacks and token exchange require the exact allowed return URL, and PKCE is S256-only.
 - Do not add a separate AI Pass connect button unless the product already has an account-connections surface.
 - Do not pre-connect invisibly, fabricate success, suppress cancellation, or retry a paid request after an ambiguous failure.
 - Reuse existing loading, error, and result UI.

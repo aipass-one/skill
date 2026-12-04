@@ -29,7 +29,7 @@ When the request is to add BYOK or provider-key entry and the user has not rejec
 - Read [path-decision.md](references/path-decision.md) before choosing an integration shape.
 - Read [setup-control-plane.md](references/setup-control-plane.md) before requesting authorization or provisioning anything.
 - Read [remote-mcp.md](references/remote-mcp.md) when the agent supports remote MCP tools. Prefer those typed tools after authorization and use the REST control plane as the compatible fallback.
-- Read [sdk-path.md](references/sdk-path.md) for browser surfaces, including apps deployed through Vercel, Replit, Lovable, or similar platforms.
+- Read [sdk-path.md](references/sdk-path.md) for browser surfaces, including apps deployed through Vercel, Replit, Lovable, or similar platforms. Register and verify the exact same-tab return URL from the deployed route.
 - Read [webmcp.md](references/webmcp.md) when the user asks for WebMCP or an agent-ready browser experience. WebMCP is a client-side page tool registry and is separate from AI Pass's authenticated remote setup MCP endpoint.
 - Read [sdk-storage.md](references/sdk-storage.md) when the browser app needs private persistence or an intentional same-user workflow with another AI Pass app.
 - Read [spaces-path.md](references/spaces-path.md) only when the user explicitly wants Spaces or a self-contained HTML prototype has no practical deployment path.
