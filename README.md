@@ -38,7 +38,7 @@ https://aipass.one/skills/aipass-integration/SKILL.md
 
 ## App-funded credits and developer dashboard
 
-Read the [public developer guide](skills/aipass-app-credit/references/developer-guide.md) for dashboard access, backend authentication, grants, execution tokens, refresh, usage and revocation.
+Use [owner approval](skills/aipass-app-credit/references/funding-setup.md) to deliver the key to your existing Vercel environment, local backend env file, or Google Secret Manager. The [developer guide](skills/aipass-app-credit/references/developer-guide.md) covers allowances, execution tokens, refresh, usage and revocation.
 
 ```bash
 npx skills add aipass-one/skill --skill aipass-app-credit
@@ -117,7 +117,7 @@ evals/                  # positive and negative trigger corpus
 
 The canonical hosted skills are served by [aipass.one](https://aipass.one). This repository packages those instructions for agent marketplaces and direct installation. Report documentation or security issues through [GitHub Issues](https://github.com/aipass-one/skill/issues).
 
-The app-credit skill and developer guide follow the backend’s published contract; a domain-hosted discovery alias is not yet published. The packaged guidance follows [`aipass-integration` v16](https://aipass.one/skills/aipass-integration/v16/SKILL.md) and [`aipass-spaces` v9](https://aipass.one/skills/aipass-spaces/v9/SKILL.md), with a bundled Spaces manual for offline use.
+The [app funding skill](https://aipass.one/skills/aipass-app-credit/SKILL.md) and its helper are also listed in the [AI Pass skill index](https://aipass.one/.well-known/skills/index.json). The packaged guidance follows [`aipass-integration` v16](https://aipass.one/skills/aipass-integration/v16/SKILL.md) and [`aipass-spaces` v9](https://aipass.one/skills/aipass-spaces/v9/SKILL.md), with a bundled Spaces manual for offline use.
 
 ## License
 

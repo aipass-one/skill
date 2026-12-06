@@ -12,7 +12,8 @@ setup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(setup)
 
 TARGET = {"clientId": "owned-app", "projectId": "test-project", "secretName": "APP_KEY", "retireKeyId": 17}
-DEVICE = {"userCode": "ABCD-EFGH", "deviceCode": "private-device-code", "expiresIn": 600, "interval": 5}
+DEVICE = {"userCode": "ABCD-EFGH", "deviceCode": "private-device-code", "expiresIn": 600, "interval": 5,
+          "verificationUriComplete": setup.ORIGIN + "/agent/authorize?user_code=ABCD-EFGH"}
 AUTHORIZATION = {"scopes": [setup.SCOPE], "accessToken": "private-setup-bearer"}
 CREDENTIAL = "afk_" + "x" * 43
 ISSUED = {"target": TARGET, "credential": {"key": {"id": 18}, "token": CREDENTIAL}}
@@ -39,6 +40,24 @@ class FundingSetupTest(unittest.TestCase):
         self.assertNotIn(DEVICE["deviceCode"], output.getvalue())
         self.assertNotIn("private-google-bearer", output.getvalue())
         self.assertIn("Retired funding key #17.", output.getvalue())
+
+    def test_vercel_approval_writes_the_full_key_to_the_verified_project_on_stdin(self):
+        target = {"clientId": "owned-app", "projectId": None, "secretName": "APP_KEY", "retireKeyId": None,
+                  "destination": "Vercel team/fileyab (production)"}
+        response = {**ISSUED, "target": target}
+        output = io.StringIO()
+        with patch.object(setup, "post", side_effect=[DEVICE, AUTHORIZATION, response, None]) as post, \
+                patch.object(setup.time, "sleep"), patch.object(setup.subprocess, "run") as run, \
+                contextlib.redirect_stdout(output):
+            setup.provision(None, target, None, delivery=lambda key: setup.save_to_vercel(
+                "/test/vercel", "team", "prj_Synthetic", "production", "APP_KEY", key, True))
+        self.assertEqual(run.call_args.args[0], [
+            "/test/vercel", "--scope", "team", "env", "add", "APP_KEY", "production",
+            "--project", "prj_Synthetic", "--sensitive", "--yes", "--force"])
+        self.assertEqual(run.call_args.kwargs["input"], CREDENTIAL)
+        self.assertNotIn(CREDENTIAL, output.getvalue())
+        self.assertEqual([call.args[0] for call in post.call_args_list],
+                         [setup.DEVICE, setup.TOKEN, setup.ISSUE, setup.CONFIRM])
 
     def test_creates_only_the_approved_missing_secret(self):
         with patch.object(setup, "request_json", side_effect=[setup.ApiError(404, None), None, None]) as google:
