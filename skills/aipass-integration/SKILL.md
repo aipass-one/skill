@@ -5,6 +5,9 @@ description: Add AI Pass to a new or existing web, mobile, desktop, server, Chat
 
 # Integrate AI Pass
 
+When the app owner pays for customer model calls, including Fal image renders, select [App Funding](https://aipass.one/skills/aipass-app-credit/SKILL.md). Reuse its existing backend funding key and check the deployment capability before suggesting credentials.
+
+
 AI Pass is a portable, user-funded wallet and multi-model gateway for AI apps. A user connects one wallet and pays for exact model usage across participating apps. The host app can add a developer markup without funding every call, selling another subscription, or asking users for provider API keys.
 
 Integrate AI Pass where the application already lives: Vercel, Replit, Lovable, a mobile store, a ChatGPT App backend, an open-source repository, a private server, or any other runtime. AI Pass Spaces is only an optional hosting fallback for a self-contained HTML app; never migrate an existing product to Spaces merely to use AI Pass.

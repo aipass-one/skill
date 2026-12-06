@@ -5,6 +5,9 @@ description: Call text, image, image-edit, speech, transcription, embedding, dec
 
 # AI Pass API: Complete Skill
 
+For apps with AI Pass App Funding, reuse the existing server-side `AIPASS_FUNDING_KEY` for these public model APIs and Fal. Follow [App Funding](../aipass-app-credit/SKILL.md) for deployment verification and per-user attribution.
+
+
 All AI features via `$AIPASS_API_KEY`. No browser, no SDK, no OAuth needed.
 
 > **Wrong skill?** If you're shipping a product where other users sign in (web, mobile, desktop, CLI, ChatGPT App, or multi-tenant service), stop and use `aipass-integration` instead. That flow uses per-user OAuth authorization and bills each user's AI Pass wallet. This skill is for personal, internal, or developer-funded use only.
