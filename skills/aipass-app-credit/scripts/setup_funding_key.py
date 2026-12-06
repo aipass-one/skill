@@ -152,7 +152,13 @@ def save_to_vercel(cli, scope, project_id, environment, secret_name, funding_key
         raise RuntimeError("Vercel did not confirm the secret write.") from None
 
 
+def has_env_key(contents, secret_name):
+    return re.search(rf"(?m)^\s*(?:export[ \t]+)?{re.escape(secret_name)}[ \t]*=", contents) is not None
+
+
 def verify_env_file(file, secret_name):
+    if os.name != "posix":
+        raise RuntimeError("The local env file destination requires a POSIX host.")
     file = Path(os.path.abspath(os.path.expanduser(file)))
     try:
         root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True,
@@ -166,7 +172,7 @@ def verify_env_file(file, secret_name):
         if file.exists():
             if not stat.S_ISREG(file.stat().st_mode):
                 raise ValueError("The env file must be a regular file.")
-            if re.search(rf"(?m)^\s*(?:export[ \t]+)?{secret_name}[ \t]*=", file.read_text()):
+            if has_env_key(file.read_text(), secret_name):
                 raise ValueError(f"{secret_name} already exists in this file. Reuse the key or rotate it explicitly.")
         return file, relative
     except (OSError, ValueError, subprocess.SubprocessError):
@@ -174,9 +180,17 @@ def verify_env_file(file, secret_name):
 
 
 def save_to_env_file(file, secret_name, funding_key):
+    import fcntl
+
     file, _ = verify_env_file(file, secret_name)
-    flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW
-    with os.fdopen(os.open(file, flags, 0o600), "a", encoding="utf-8") as target:
+    flags = os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
+    with os.fdopen(os.open(file, flags, 0o600), "a+", encoding="utf-8") as target:
+        if not stat.S_ISREG(os.fstat(target.fileno()).st_mode):
+            raise RuntimeError("The env file must be a regular file.")
+        fcntl.flock(target.fileno(), fcntl.LOCK_EX)
+        target.seek(0)
+        if has_env_key(target.read(), secret_name):
+            raise RuntimeError(f"{secret_name} already exists in this file.")
         os.fchmod(target.fileno(), 0o600)
         target.write(f"\n{secret_name}={funding_key}\n")
 

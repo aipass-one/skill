@@ -2,7 +2,10 @@ import base64
 import contextlib
 import importlib.util
 import io
+import os
 from pathlib import Path
+import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -58,6 +61,24 @@ class FundingSetupTest(unittest.TestCase):
         self.assertNotIn(CREDENTIAL, output.getvalue())
         self.assertEqual([call.args[0] for call in post.call_args_list],
                          [setup.DEVICE, setup.TOKEN, setup.ISSUE, setup.CONFIRM])
+
+    @unittest.skipUnless(os.name == "posix", "local env delivery uses POSIX file permissions")
+    def test_local_delivery_rejects_unignored_paths_and_preserves_existing_env_contents(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory).resolve()
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            (repo / ".gitignore").write_text(".env.local\n")
+            with contextlib.chdir(repo):
+                with self.assertRaises(RuntimeError):
+                    setup.verify_env_file("ordinary.txt", "APP_KEY")
+                env_file = repo / ".env.local"
+                env_file.write_text("PORT=3000\n")
+                setup.save_to_env_file(env_file, "APP_KEY", CREDENTIAL)
+                self.assertIn("PORT=3000\n", env_file.read_text())
+                self.assertIn(f"APP_KEY={CREDENTIAL}\n", env_file.read_text())
+                self.assertEqual(env_file.stat().st_mode & 0o777, 0o600)
+                with self.assertRaises(RuntimeError):
+                    setup.save_to_env_file(env_file, "APP_KEY", "different-key")
 
     def test_creates_only_the_approved_missing_secret(self):
         with patch.object(setup, "request_json", side_effect=[setup.ApiError(404, None), None, None]) as google:
