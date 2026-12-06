@@ -9,7 +9,7 @@
     {
       "name": "ai-pass",
       "displayName": "AI Pass",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "source": "./",
       "description": "Add user-funded wallets or app-funded per-user AI credit management while preserving existing hosting, authentication and subscriptions.",
       "category": "development",
