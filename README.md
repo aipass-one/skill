@@ -2,11 +2,19 @@
 
 Add multi-model AI with either user-connected wallets or app-funded per-user allowances. Keep provider keys out of client applications.
 
-AI Pass works where the application already lives: Vercel, Replit, Lovable, ChatGPT Apps, mobile and desktop apps, private servers, and open-source repositories. Users connect their AI Pass wallet through OAuth and pay exact model usage. **AI Pass Spaces is optional hosting, not a requirement.**
+AI Pass works where the application already lives: Vercel, Replit, Lovable, ChatGPT Apps, mobile and desktop apps, private servers, and open-source repositories. The app can pay from the owner’s wallet, or customers can connect their own wallets through OAuth. **AI Pass Spaces is optional hosting, not a requirement.**
 
 ## Install
 
 ### Agent Skills-compatible tools
+
+For an app that pays for AI, install App Funding.
+
+```bash
+npx skills add aipass-one/skill --skill aipass-app-credit
+```
+
+For an app whose customers pay from their own AI Pass wallets, install the OAuth integration.
 
 ```bash
 npx skills add aipass-one/skill --skill aipass-integration
@@ -24,6 +32,7 @@ The repository is compatible with Codex, Claude Code, Cursor, OpenCode, and othe
 ### Direct skill URL
 
 ```text
+https://aipass.one/skills/aipass-app-credit/SKILL.md
 https://aipass.one/skills/aipass-integration/SKILL.md
 ```
 
@@ -46,7 +55,7 @@ npx skills add aipass-one/skill --skill aipass-app-credit
 
 Example: “Use $aipass-app-credit to add per-user AI allowances behind our existing Google/Apple login and subscriptions. Our app pays; users do not connect personal wallets.”
 
-**Current status:** management is deployed; app-funded execution remains disabled pending funding configuration and funded validation. Startup promotion issuance/renewal is not implemented. Limits reserve estimated cost and do not guarantee an absolute final invoice ceiling.
+App Funding is live on the public AI Pass model API, including both Fal routes. A server request with the funding key alone appears as **App usage** on the developer’s statement. For a signed-in app user, send the verified subject or the app-funded OAuth token with that same key. AI Pass applies the user’s allowance and charges the developer’s wallet.
 
 `aipass-integration` is the flagship skill. It chooses the smallest safe path from repository evidence:
 

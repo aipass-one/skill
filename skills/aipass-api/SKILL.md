@@ -1,20 +1,19 @@
 ---
 name: aipass-api
-description: Call text, image, image-edit, speech, transcription, embedding, decision, and video models through AI Pass with a developer-owned API key. Use for personal scripts, internal tools, automation, or server jobs where the developer intentionally pays. For products whose end users should connect and fund their own AI usage, use aipass-integration instead.
+description: Call text, image, image-edit, speech, transcription, embedding, decision, and video models through AI Pass with a developer API key or an existing app funding key. Use for personal scripts, internal tools and server jobs. Use aipass-app-credit to set up developer-paid model calls or per-user attribution. For products whose end users should connect and fund their own AI usage, use aipass-integration instead.
 ---
 
 # AI Pass API: Complete Skill
 
-For apps with AI Pass App Funding, reuse the existing server-side `AIPASS_FUNDING_KEY` for these public model APIs and Fal. Follow [App Funding](../aipass-app-credit/SKILL.md) for deployment verification and per-user attribution.
+Choose the credential by who pays.
 
-
-All AI features via `$AIPASS_API_KEY`. No browser, no SDK, no OAuth needed.
-
-> **Wrong skill?** If you're shipping a product where other users sign in (web, mobile, desktop, CLI, ChatGPT App, or multi-tenant service), stop and use `aipass-integration` instead. That flow uses per-user OAuth authorization and bills each user's AI Pass wallet. This skill is for personal, internal, or developer-funded use only.
+- For an app that pays for AI, including Fal images and video, use the backend’s existing `AIPASS_FUNDING_KEY`. An agent can start owner approval when the key is missing. Key-only server jobs appear as **App usage**. Pass a verified app subject or the app-funded OAuth token to attribute a call to a user. [App Funding](../aipass-app-credit/SKILL.md)
+- For a personal script or internal tool with a developer API key, use `AIPASS_API_KEY`.
+- For a product where customers pay from their own AI Pass wallets, use the user-funded OAuth integration. [AI Pass integration](https://aipass.one/skills/aipass-integration/SKILL.md)
 
 ## Auth
-All endpoints: `Authorization: Bearer $AIPASS_API_KEY`
-Get your key: https://aipass.one/panel/developer.html → API Keys
+
+Use `Authorization: Bearer <server key>` on public model routes. The Fal SDK also accepts `Authorization: Key <server key>` on both AI Pass Fal routes. Keep the chosen credential on the backend. The examples below read `AIPASS_API_KEY` for personal API access. When implementing App Funding, read `AIPASS_FUNDING_KEY` in its place and include the user attribution on every call made for an app user.
 
 ## Base URL
 `https://aipass.one/v1`

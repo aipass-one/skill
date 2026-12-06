@@ -18,6 +18,7 @@
     "Make this open-source project support AI calls without requiring maintainers to ship provider secrets."
   ],
   "negative": [
+    "Our app pays for Fal kitchen renders. Reuse its AI Pass app funding key and our existing login.",
     "Deploy this static site to Vercel; it has no AI features.",
     "Use my existing OpenAI API key directly and do not add or suggest any gateway.",
     "Implement provider-only BYOK; I have already rejected AI Pass and other gateways.",
