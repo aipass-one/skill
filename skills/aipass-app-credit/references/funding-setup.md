@@ -1,39 +1,16 @@
-# Provision an app funding key with one approval
+# Set up app funding with owner approval
 
-Use this flow when an enrolled AI Pass app uses Firebase Secret Manager. The authenticated
-Google Cloud CLI account needs permission to add versions to the named secret and to create it
-when it is absent. [Add a secret version](https://docs.cloud.google.com/secret-manager/docs/reference/rest/v1/projects.secrets/addVersion) · [Create a secret](https://docs.cloud.google.com/secret-manager/docs/reference/rest/v1/projects.secrets/create)
+Run the bundled helper from the app workspace. Find the existing OAuth client in the app’s configuration. Read the actual Vercel project and team from its deployment link, or use `vercel project inspect` for a linked project. Use those values to run the helper yourself. Use the [hosted helper](https://aipass.one/skills/aipass-app-credit/scripts/setup_funding_key.py) when the skill was loaded from the website.
 
-1. Confirm the existing AI Pass OAuth client ID, Firebase project ID, and backend secret name.
-   Read the client ID from app configuration or the app row in AI Credit Management.
-2. Run the bundled helper in a terminal session that can remain open while the owner approves.
+For an existing Vercel backend, use the project and team it already deploys to. The helper checks the project with the authorized CLI before it requests approval.
 
-   ```bash
-   python3 scripts/setup_funding_key.py --client-id OWNED_CLIENT_ID \
-     --project FIREBASE_PROJECT_ID --secret BACKEND_SECRET_NAME
-   ```
+```bash
+python3 /path/to/setup_funding_key.py --client-id CLIENT_ID \
+  --vercel-project PROJECT --vercel-scope TEAM --environment production
+```
 
-   Run from this skill's directory or use the script's absolute path. Use `--account EMAIL`
-   when Google Cloud CLI has multiple saved accounts. If your authorized project login is in
-   the Firebase CLI, add `--firebase-cli` instead. The helper prints one AI Pass approval link
-   and waits up to ten minutes. Share the link with the owner and wait for their decision.
+The default variable is `AIPASS_FUNDING_KEY`. Use `--secret` if the backend reads another server-only variable. Use `--replace` for an explicitly requested replacement. When the backend uses a gitignored local environment file, pass `--env-file .env.local` instead of the Vercel options. For an existing Google Secret Manager integration, pass `--project PROJECT_ID`, optionally with `--firebase-cli` or `--account EMAIL`.
 
-3. The owner signs in to AI Pass and reviews the displayed app, project, and secret. Approval
-   lets the helper issue one app funding key and deliver it to Secret Manager. Completion
-   output includes the public key ID and destination. Credential values belong in the helper
-   and the secret store. New approvals can be requested when an earlier one expires unused.
+Keep the helper running and give the owner its printed AI Pass URL immediately. The owner reviews the app, destination and $0.10 one-time starter allowance per verified app user, then approves once. An existing welcome campaign keeps its amount. The helper issues one key, writes it directly to the selected destination, and reports the public key ID. The owner does not handle the key. If the approval expires before issuance, request a new approval when the owner is ready. If storage is uncertain after issuance, check the destination and key list before retrying.
 
-For active integrations, provision a replacement, deploy the backend with the new secret
-version, verify its operation, then revoke the old key in **App funding**. Use
-`--retire-key-id KEY_ID` only when the owner approves retiring that exact app funding key
-immediately after storage. Find the ID in **App funding**. Existing sessions from the retired
-key stop immediately.
-
-If a write or confirmation is ambiguous, inspect the Secret Manager version metadata and
-the key list before issuing another key. A successful write may already exist. An unused
-issued key can be revoked in **App funding**. Decline or expiry before issuance leaves the
-destination untouched.
-
-If the site's funding setup endpoint is unavailable, use **App funding** to create a key
-and store it directly through the backend's secret manager. The helper does not activate
-paid execution or deploy the app.
+For a live integration, deploy the backend with the new variable and verify the scoped key with the [status endpoint](developer-guide.md#2-configure-the-backend-boundary). If the app already uses a configurable grant key, set it to `welcome` for this path. Otherwise omit `grantKey` from the token request. AI Pass creates the default allowance when a verified user first needs a token. The app owner’s wallet pays for recorded usage. Keep any existing key active until the new deployment passes verification.

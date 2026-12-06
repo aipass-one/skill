@@ -1,21 +1,23 @@
 ---
 name: aipass-app-credit
-description: Integrate AI Pass as an app-funded AI credit ledger for a multi-user product. Use when the developer pays for inference and needs app-local user attribution, allowances, daily or monthly limits, OAuth execution tokens, and usage reporting behind the app's existing login or subscriptions. Personal AI Pass wallet connection is a separate integration.
+description: Set up AI Pass App Funding or AI Credit Management when an app owner pays for their users' AI. Use for app funding keys, developer-funded requests, per-user allowances, or a Vercel backend that needs AIPASS_FUNDING_KEY. Users keep the app's existing sign-in.
 ---
 
 # AI Pass app-funded credits
 
 Keep the app's Google, Apple or other verified login. Its backend authenticates the user and uses a server-held app funding key to obtain execution-only OAuth credentials bound to that app, app-local user and allowance. AI Pass reserves and settles actual AI expenses in the owner's wallet and reports each user's usage. The user does not need a personal AI Pass wallet or a second login for this mode.
 
-Read [the developer guide](references/developer-guide.md) for dashboard setup, exact request fields, refresh, reporting, revocation and current availability. Use that contract rather than the general user-funded SDK cookbook.
+Start [owner approval](references/funding-setup.md) as soon as the existing AI Pass client and backend destination are known. Run the helper yourself and give the owner the approval link while it waits. It can write the approved key to Vercel or a local backend env file. Use the Google Cloud path only for apps that already use Secret Manager.
+
+Read [the developer guide](references/developer-guide.md) for the token exchange, allowances, reporting and revocation.
 
 ## Implementation workflow
 
-1. Inspect existing authentication, AI routes, subscriptions, secret storage and request retries. Preserve them unless the requested migration changes them. Choose an existing owned AI Pass client; creating another client must be an intentional setup decision.
+1. Inspect existing authentication, AI routes, subscriptions and hosting. Reuse the client ID from app configuration or `.aipass/config.json`. If there is no client yet, start the [normal AI Pass setup approval](https://aipass.one/skills/aipass-integration/SKILL.md) to create it with the app’s actual callbacks.
 2. On the backend, verify the app session and derive a stable subject from it. Use the verified Firebase UID or equivalent app-local ID, never a subject or email accepted directly from the device. Email equality does not grant another person's wallet authority.
-3. For Firebase Secret Manager, use [one-approval funding setup](references/funding-setup.md). The bundled helper asks the owner to approve the exact app and destination, then stores the resulting app funding key directly over HTTPS using your authorized Google Cloud login. Keep the credential in the backend secret store. When the helper is unavailable, the owner can generate it from **App funding** and place it in their secret store.
-4. Map a verified entitlement to a stable grant key and expiry. For the optional **Welcome campaign**, claim `POST /v1/sponsored/apps/{clientId}/users/{subject}/welcome/claim` from the backend after user verification. Any app identity provider works. Use the returned `welcome` grant. Prepare it with `createOnly:true` so repeated logins/status requests do not reset spending or undo a developer's pause. Read current aggregate user limits; write them only as an intentional policy change. Keep plan prices, grants and per-user limits configurable.
-5. Implement a protected token-exchange endpoint in the app backend. Authenticate the caller, check entitlement and any app integrity requirements, derive the subject and grant server-side, call AI Pass's issuance endpoint and return only the ordinary execution token response to that user with `Cache-Control: no-store`. Do not create an arbitrary-subject token broker.
+3. Reuse an existing working `AIPASS_FUNDING_KEY` and configured welcome campaign. Otherwise start funding approval for the existing client and backend destination. The owner sees the app, destination and the one-time $0.10 starter allowance per verified app user. AI Pass enrolls the app as needed. The helper issues and stores one key. Keep it server-side.
+4. For the starter allowance, skip manual grants and call `POST /v1/sponsored/apps/{clientId}/users/{subject}/oauth` with `{}` after verifying the app account. AI Pass creates one `welcome` grant as needed. If the existing backend takes a grant-key setting, use `welcome` as its default. For subscription entitlements, use a server-selected grant key and expiry with `createOnly:true`.
+5. Implement the protected token exchange in the app backend. Derive the subject from its verified session, use its own entitlement rules where applicable, and return only the execution tokens to the app with `Cache-Control: no-store`.
 6. Use the issued bearer for nonstreaming chat or transcription. Choose a compatible catalog model in the inference request. Bind local token storage to the host account and funding mode; clear it on logout/account switch. Follow existing client TTLs and refresh rotation, serializing refresh per token family and persisting both returned tokens atomically. Refresh does not renew an allowance or switch its grant.
 7. Read usage and remaining permission through the backend, and render them in the app's own terms. AI Pass owns the AI expense ledger; the app still owns purchase verification and entitlements. Do not debit a second AI-cost ledger for the same accepted request. The developer can also manage users and export statements in `/panel/ai-credit`.
 8. Revoke grant-bound authorization families on refund or entitlement removal. Check entitlements on future issuance too. For a new subscription period, prepare its grant and obtain credentials bound to that period using the existing host login. Never make token refresh refill credits.
@@ -27,7 +29,7 @@ Read [the developer guide](references/developer-guide.md) for dashboard setup, e
 - Use one stable request ID per logical operation. Do not retry a possibly accepted request with a new ID, alternate provider or personal-wallet payer. On ambiguous results, show pending/recovery behavior instead of claiming success or sending duplicate work.
 - Connecting a personal wallet requires a separate explicit AI Pass OAuth consent and app permission. Google/Apple login alone never authorizes it. Do not silently fall back to that wallet.
 - Startup promotion approval records shared/per-user, one-time/monthly terms, but actual platform-funded issuance/renewal is not implemented. Do not manufacture platform credits or hand a platform owner key to an applicant.
-- App-funded execution is deployed but disabled globally as of 27 November 2026. Build/configure the integration and report the activation dependency; do not treat unavailable endpoints as permission to bypass controls or switch payer. Do not enable production spending or perform paid probes without task authorization for that action.
+- Check the key and deployment flags with the authenticated status route before spending. `APP_FUNDING_DISABLED` means the operator has paused this deployment. Verify without a paid request until the owner authorizes a funded test.
 
 ## Verify and report
 

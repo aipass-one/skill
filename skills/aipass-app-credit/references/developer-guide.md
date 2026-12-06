@@ -2,7 +2,7 @@
 
 AI Pass can manage your app's AI expense ledger, user allowances and usage reports. Your app authenticates users and verifies subscriptions; AI Pass authenticates your backend, reserves estimated AI cost, settles accepted work at actual cost and attributes it to the correct app-local user.
 
-**Availability — 27 November 2026:** the backend and management panel are deployed. App-funded issuance/execution is globally disabled pending approved funding configuration and funded integration validation. Management can prepare policies while execution is off. Startup application review is available; automatic platform-funded promotional issuance and monthly renewal are not implemented. This guide does not enable spending or promise an automatic signup gift.
+**Quick start.** Approve app funding once to set up a backend key and a one-time $0.10 allowance for each verified app user. AI Pass creates the allowance on that user's first execution-token request. The app owner’s wallet pays for usage. Startup promotion review records separate terms and approved promotions await funding.
 
 ## Choose who pays
 
@@ -29,7 +29,7 @@ Google/Apple login in your app
 4. Open the app’s row and go to **App funding → Create app funding key**. Copy the key to your backend secret store. AI Pass reveals it once, and you can revoke it from the same page.
 5. Use the detail tabs to view allowances, user spending limits, tokens, statements and CSV exports. App funding also controls whether users can connect and pay from their own wallets.
 
-Add funds to the funding wallet and assign a grant to each user. AI Pass checks the funding wallet, the grant and any per-user caps at request admission.
+The funding wallet needs available credit. AI Pass checks the wallet, the user's grant and any per-user caps when it admits a request.
 
 ## 2. Configure the backend boundary
 
@@ -39,7 +39,7 @@ Keep these settings on your server:
 - The owned app's public `clientId`.
 - The app funding key in your backend secret store, referenced below as `AIPASS_FUNDING_KEY`.
 - A verified host session → stable app-local subject mapping, such as Firebase UID.
-- Verified subscription → grant key, UTC expiry and configurable allowance mapping.
+- For subscription plans, map the verified subscription to a grant key, UTC expiry and allowance.
 
 Never ship the funding key or provider keys in a website/mobile bundle. The backend must verify the app's Google/Apple/Firebase session itself. Derive the subject from the authenticated session; do not accept an arbitrary device-supplied ID or email. AI Pass does not need access to your Firebase service-account credentials for this server-to-server mode.
 
@@ -51,9 +51,11 @@ The app funding key belongs in your backend secret store. General setup grants a
 
 ### Let an agent provision the key
 
-Install the `aipass-app-credit` skill with the steps below. The agent runs its helper with the existing OAuth client ID, Firebase project ID, and backend secret name. Open the displayed AI Pass link and approve the app and destination. The helper uses your existing authorized Google Cloud CLI login to write the key into Secret Manager and reports the key ID. Use an explicit Google Cloud account if you have several CLI logins.
+Install the `aipass-app-credit` skill with the steps below. The agent runs its helper for the existing OAuth client and the app’s backend environment. Approve the app, destination and secret name in AI Pass. The helper writes the key directly to Vercel, a gitignored backend env file, or an existing Google Secret Manager project. See the [funding setup instructions](https://aipass.one/skills/aipass-app-credit/references/funding-setup.md).
 
 For a live backend, provision the new key, switch the backend to its new secret version, then revoke the previous key in **App funding**. The helper also supports immediate retirement after delivery when you explicitly approve a previous key ID and the old key can be safely removed.
+
+To verify a deployed backend key without starting inference, make an authenticated `GET /v1/sponsored/apps/{clientId}/status`. HTTP 200 confirms the key matches the app. `oauthEnabled` reports whether app-funded OAuth execution is available on this deployment. HTTP 401 means the credential was rejected. `APP_FUNDING_DISABLED` on a sponsored operation means deployment activation is pending.
 
 ## 3. Prepare the app policy and each user's allowance
 
@@ -103,7 +105,7 @@ Existing Firebase-verified campaigns keep their configured verification and clai
 
 ## 4. Obtain execution tokens for the signed-in user
 
-Your protected backend endpoint verifies the current app session and entitlement, derives `{subject}` and `{grantKey}` itself, then sends:
+Your backend verifies the current app session and derives `{subject}`. For the starter allowance send `{}` or `{"grantKey":"welcome"}` as the request body. For a subscription grant, verify the entitlement and send its server-selected `grantKey`:
 
 ```http
 POST /v1/sponsored/apps/{clientId}/users/{subject}/oauth
@@ -113,7 +115,7 @@ Content-Type: application/json
 {"grantKey":"<server-selected-entitlement-period>"}
 ```
 
-AI Pass requires the owned client, app policy and existing enabled/unexpired grant. Issuance creates no allowance, balance or charge. The ordinary response includes:
+AI Pass checks the owned client and app policy. For the welcome path it creates one grant per verified app account if the campaign is open and the user has no grant. Subscription requests require their existing, active grant. Issuance creates no wallet balance or charge. The ordinary response includes:
 
 ```json
 {
@@ -226,4 +228,4 @@ and usage reporting. Keep the app funding key server-side and allowances configu
 Do not connect or charge users' personal AI Pass wallets.
 ```
 
-The skill and this guide are distributed through the public `aipass-one/skill` repository. The existing hosted `aipass-integration` skill is for user-funded wallet access; use this dedicated app-credit skill for the flow above. No domain-hosted app-credit skill URL is advertised until it is published there.
+The [hosted app funding skill](https://aipass.one/skills/aipass-app-credit/SKILL.md) is listed in the [AI Pass skill index](https://aipass.one/.well-known/skills/index.json). It is also available in the public `aipass-one/skill` repository.
