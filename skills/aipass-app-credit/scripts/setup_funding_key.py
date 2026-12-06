@@ -206,8 +206,7 @@ def funding_status(client_id, funding_key):
         return None
     except (OSError, ValueError):
         return None
-    enabled = result.get("oauthEnabled") if isinstance(result, dict) else None
-    return enabled if isinstance(enabled, bool) else None
+    return result if isinstance(result, dict) else None
 
 
 def confirm(bearer):
@@ -246,7 +245,7 @@ def provision(gcloud, target, google_account, firebase=None, delivery=None):
     if (any(returned.get(k) != value for k, value in target.items())
             or not re.fullmatch(r"afk_[A-Za-z0-9_-]{43}", issued["token"])):
         raise RuntimeError(f"Unexpected response for issued key #{key_id}. Review it in App funding.")
-    enabled = funding_status(target["clientId"], issued["token"])
+    status = funding_status(target["clientId"], issued["token"])
     try:
         if delivery is not None:
             delivery(issued["token"])
@@ -264,12 +263,14 @@ def provision(gcloud, target, google_account, firebase=None, delivery=None):
         raise RuntimeError(f"Key #{key_id} was stored in {destination}. "
                            "AI Pass did not confirm delivery. Check App funding before retiring an existing key.")
     print(f"Stored app funding key #{key_id} in {destination}.")
-    if enabled is None:
+    if status is None:
         print("AI Pass credential status could not be verified.")
-    elif enabled:
-        print("AI Pass verified the scoped key and reports app-funded OAuth active.")
+    elif status.get("modelApiEnabled") is True:
+        print("AI Pass verified the funding key for backend model requests, including Fal.")
     else:
-        print("AI Pass verified the scoped key. App-funded OAuth is paused on this deployment.")
+        print("AI Pass verified the funding key. This deployment does not advertise direct model access.")
+    if status and status.get("oauthEnabled") is True:
+        print("App-funded device OAuth is active.")
     if target["retireKeyId"] is not None:
         print(f"Retired funding key #{target['retireKeyId']}.")
 

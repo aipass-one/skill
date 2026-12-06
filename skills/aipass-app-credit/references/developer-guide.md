@@ -2,13 +2,13 @@
 
 AI Pass can manage your app's AI expense ledger, user allowances and usage reports. Your app authenticates users and verifies subscriptions; AI Pass authenticates your backend, reserves estimated AI cost, settles accepted work at actual cost and attributes it to the correct app-local user.
 
-**Quick start.** Approve app funding once to set up a backend key and a one-time $0.10 allowance for each verified app user. AI Pass creates the allowance on that user's first execution-token request. The app owner’s wallet pays for usage. Startup promotion review records separate terms and approved promotions await funding.
+**Quick start.** Approve app funding once to set up a backend key and a one-time $0.10 allowance for each verified app user. AI Pass creates the allowance on that user's first backend model call or execution-token request. The app owner’s wallet pays for usage. Startup promotion review records separate terms and approved promotions await funding.
 
 ## Choose who pays
 
 | Mode | User signs in to | AI Pass credential | Charged account |
 |---|---|---|---|
-| App-funded (this guide) | Your app | App/user/grant-bound execution token issued to your authenticated backend | Your app's funding-owner wallet |
+| App-funded (this guide) | Your app | Server-held app funding key or an app/user/grant-bound device token | Your app's funding-owner wallet |
 | Personal wallet | Your app, then explicitly connects AI Pass | User-authorized OAuth token and budget | That user's AI Pass wallet |
 
 Matching Google email addresses does not connect wallets. For app-funded usage, AI Pass trusts your authenticated backend's app-local subject because it spends that funding owner's money. The end user does not need an AI Pass account. One user in two third-party apps has two independent app-local identities unless a separate, consented identity feature links them.
@@ -16,8 +16,7 @@ Matching Google email addresses does not connect wallets. For app-funded usage, 
 ```text
 Google/Apple login in your app
   → your backend verifies login + entitlement and derives the user ID
-  → backend obtains AI Pass app/user/grant-bound OAuth credentials
-  → device calls supported AI routes with that execution bearer
+  → backend calls the model using its app funding key and verified user ID
   → AI Pass charges the owner's wallet and records cost/tokens per app user
 ```
 
@@ -103,7 +102,32 @@ Use the returned `grantKey` of `welcome` when requesting execution tokens. AI Pa
 
 Existing Firebase-verified campaigns keep their configured verification and claim endpoint. To move one to backend-verified claims, stop the existing campaign and then save a new amount. Existing allowances still count toward the one-per-account rule.
 
-## 4. Obtain execution tokens for the signed-in user
+## Call any public model from the backend
+
+With `modelApiEnabled: true` in the authenticated status response, send the same `AIPASS_FUNDING_KEY` to `https://aipass.one/v1`. The catalog, chat and streaming, responses, embeddings, images and edits, audio, video jobs, decisions and Fal use the normal public model routes. The model determines which operations it supports.
+
+Derive `X-AIPass-Subject` from the verified app session on your server. Include it on every request for that user, including Fal queue polling, result retrieval and cancellation. The optional `X-AIPass-Grant` selects a server-verified entitlement and defaults to `welcome`. A key-only service request uses the shared app subject `~app`. The existing starter campaign supplies the grant automatically. Keep the funding key in the backend and use the same credentials for follow-up requests.
+
+For example, the backend can submit a Fal render to the same endpoint ID and with the same JSON input it already uses:
+
+```javascript
+const response = await fetch(`https://aipass.one/v1/fal/${endpointId}`, {
+  method: "POST",
+  headers: {
+    Authorization: `Key ${process.env.AIPASS_FUNDING_KEY}`,
+    "Content-Type": "application/json",
+    "X-AIPass-Subject": verifiedUser.id,
+    "Idempotency-Key": operationId,
+  },
+  body: JSON.stringify(modelInput),
+});
+if (!response.ok) throw new Error(`AI Pass returned HTTP ${response.status}`);
+const job = await response.json();
+```
+
+Choose the endpoint on the server. Poll the returned status URL and retrieve its result through AI Pass using the same subject and grant. The official Fal SDK can also send the funding key via its server-side proxy at `https://aipass.one/v1/fal/proxy` with `when: "always"`. For chat or another OpenAI-compatible endpoint, use the same funding key with the Bearer scheme. An authenticated status response without `modelApiEnabled` means the deployment still uses the earlier funding contract.
+
+## 4. Optional device execution tokens for the signed-in user
 
 Your backend verifies the current app session and derives `{subject}`. For the starter allowance send `{}` or `{"grantKey":"welcome"}` as the request body. For a subscription grant, verify the entitlement and send its server-selected `grantKey`:
 
@@ -130,9 +154,9 @@ AI Pass checks the owned client and app policy. For the welcome path it creates 
 
 The expiry above is illustrative. Honor the returned value and registered client's stored TTLs; this flow does not introduce a separate short token lifetime. Forward only the token response to the authenticated app user, with `Cache-Control: no-store`. Keep tokens out of logs, URLs and analytics. Bind secure local storage to the app account and funding mode, and clear it on account switching/logout. These are restricted execution credentials, not AI Pass profile or personal-wallet credentials.
 
-## 5. Call AI from the app
+## 5. Call AI directly from the device
 
-The execution bearer currently permits only:
+The device execution bearer supports these two routes. The backend funding key supports the full public model catalog.
 
 - `POST /oauth2/v1/chat/completions` — nonstreaming chat, including supported receipt interpretation.
 - `POST /oauth2/v1/audio/transcriptions` — supported audio upload up to 20 MB. Set `model` in the multipart form to choose a compatible transcription model.

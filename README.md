@@ -32,7 +32,7 @@ https://aipass.one/skills/aipass-integration/SKILL.md
 | Goal | Skill | Credential model |
 |---|---|---|
 | Add AI Pass to an app whose users should fund their own calls | [`aipass-integration`](skills/aipass-integration/SKILL.md) | One browser-approved project key; user OAuth + SDK or REST |
-| Pay for your app users and manage allowances, daily/monthly caps and per-user expenses | [`aipass-app-credit`](skills/aipass-app-credit/SKILL.md) | Backend owner key; app/user/grant-bound execution OAuth |
+| Pay for your app users and manage allowances, daily/monthly caps and per-user expenses | [`aipass-app-credit`](skills/aipass-app-credit/SKILL.md) | Backend funding key for every public model, including Fal; optional device execution OAuth |
 | Call AI for a personal script, agent, internal tool, or developer-funded server job | [`aipass-api`](skills/aipass-api/SKILL.md) | Developer API key |
 | Publish this project's self-contained HTML app to an AI Pass Space | [`aipass-spaces`](skills/aipass-spaces/SKILL.md) | Reuse the same browser-approved project key |
 

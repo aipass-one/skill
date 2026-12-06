@@ -1,4 +1,4 @@
 interface:
-  display_name: "AI Pass App Credits"
-  short_description: "Add app-funded allowances and per-user usage"
-  default_prompt: "Use $aipass-app-credit to integrate AI Pass app-funded allowances, per-user usage and execution tokens while preserving this app's existing authentication and subscriptions."
+  display_name: "AI Pass App Funding"
+  short_description: "Pay for app users across the AI Pass model catalog"
+  default_prompt: "Use $aipass-app-credit to set up owner-approved model access on this app’s backend, including Fal, using its current hosting and sign-in."
