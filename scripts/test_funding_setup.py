@@ -23,6 +23,18 @@ ISSUED = {"target": TARGET, "credential": {"key": {"id": 18}, "token": CREDENTIA
 
 
 class FundingSetupTest(unittest.TestCase):
+    def setUp(self):
+        self.status = setup.funding_status
+        status_patch = patch.object(setup, "funding_status", return_value=True)
+        status_patch.start()
+        self.addCleanup(status_patch.stop)
+
+    def test_read_only_status_checks_the_exact_app_with_the_issued_key(self):
+        with patch.object(setup, "request_json", return_value={"oauthEnabled": False}) as request:
+            self.assertIs(self.status("owned-app", CREDENTIAL), False)
+        request.assert_called_once_with(setup.ORIGIN + "/v1/sponsored/apps/owned-app/status",
+                                        None, CREDENTIAL, method="GET")
+
     def test_one_approval_delivers_key_directly_before_confirmation(self):
         output = io.StringIO()
         with patch.object(setup, "post", side_effect=[DEVICE, AUTHORIZATION, ISSUED, None]) as post, \

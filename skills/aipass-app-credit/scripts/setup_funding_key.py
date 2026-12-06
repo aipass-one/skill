@@ -35,12 +35,13 @@ class ApiError(Exception):
         self.code = code
 
 
-def request_json(url, body, bearer=None):
+def request_json(url, body, bearer=None, *, method="POST"):
     headers = {"Content-Type": "application/json", "Accept": "application/json",
                "User-Agent": "AI-Pass-Funding-Setup/1.0"}
     if bearer:
         headers["Authorization"] = "Bearer " + bearer
-    request = urllib.request.Request(url, json.dumps(body).encode(), headers=headers, method="POST")
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request(url, data, headers=headers, method=method)
     opener = urllib.request.build_opener(NoRedirect)
     try:
         with opener.open(request, timeout=20) as response:
@@ -195,6 +196,20 @@ def save_to_env_file(file, secret_name, funding_key):
         target.write(f"\n{secret_name}={funding_key}\n")
 
 
+def funding_status(client_id, funding_key):
+    url = f"{ORIGIN}/v1/sponsored/apps/{client_id}/status"
+    try:
+        result = request_json(url, None, funding_key, method="GET")
+    except ApiError as exc:
+        if exc.status in (401, 403):
+            raise RuntimeError("AI Pass rejected the newly issued key. Check App funding before retrying.") from None
+        return None
+    except (OSError, ValueError):
+        return None
+    enabled = result.get("oauthEnabled") if isinstance(result, dict) else None
+    return enabled if isinstance(enabled, bool) else None
+
+
 def confirm(bearer):
     for attempt in range(3):
         try:
@@ -231,6 +246,7 @@ def provision(gcloud, target, google_account, firebase=None, delivery=None):
     if (any(returned.get(k) != value for k, value in target.items())
             or not re.fullmatch(r"afk_[A-Za-z0-9_-]{43}", issued["token"])):
         raise RuntimeError(f"Unexpected response for issued key #{key_id}. Review it in App funding.")
+    enabled = funding_status(target["clientId"], issued["token"])
     try:
         if delivery is not None:
             delivery(issued["token"])
@@ -248,6 +264,12 @@ def provision(gcloud, target, google_account, firebase=None, delivery=None):
         raise RuntimeError(f"Key #{key_id} was stored in {destination}. "
                            "AI Pass did not confirm delivery. Check App funding before retiring an existing key.")
     print(f"Stored app funding key #{key_id} in {destination}.")
+    if enabled is None:
+        print("AI Pass credential status could not be verified.")
+    elif enabled:
+        print("AI Pass verified the scoped key and reports app-funded OAuth active.")
+    else:
+        print("AI Pass verified the scoped key. App-funded OAuth is paused on this deployment.")
     if target["retireKeyId"] is not None:
         print(f"Retired funding key #{target['retireKeyId']}.")
 
